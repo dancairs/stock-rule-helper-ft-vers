@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Stock Rule Helper – When to Buy or Sell</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at top, #1f2937, #020617);
+      color: #e5e7eb;
+    }
+
+    .app-container {
+      background: rgba(15, 23, 42, 0.97);
+      border-radius: 18px;
+      padding: 24px 20px;
+      width: 100%;
+      max-width: 540px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+      text-align: center;
+      color: #f9fafb;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #9ca3af;
+      margin-bottom: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-row-full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+      color: #e5e7eb;
+    }
+
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid #4b5563;
+      background: #020617;
+      color: #f9fafb;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input::placeholder {
+      color: #6b7280;
+    }
+
+    input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+    }
+
+    button {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #f9fafb;
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-top: 4px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, opacity 0.1s ease;
+      box-shadow: 0 10px 25px rgba(22, 163, 74, 0.45);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 30px rgba(22, 163, 74, 0.65);
+      opacity: 0.95;
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.5);
+      opacity: 0.9;
+    }
+
+    .result-card {
+      margin-top: 18px;
+      padding: 14px 12px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #4b5563;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .status-pill.sell {
+      background: rgba(248, 113, 113, 0.18);
+      color: #fecaca;
+      border: 1px solid rgba(248, 113, 113, 0.7);
+    }
+
+    .status-pill.hold {
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+      border: 1px solid rgba(56, 189, 248, 0.7);
+    }
+
+    .status-pill.buy {
+      background: rgba(52, 211, 153, 0.15);
+      color: #bbf7d0;
+      border: 1px solid rgba(52, 211, 153, 0.7);
+    }
+
+    .result-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .result-body {
+      font-size: 0.83rem;
+      color: #d1d5db;
+      line-height: 1.45;
+    }
+
+    .result-body strong {
+      color: #e5e7eb;
+    }
+
+    .small-note {
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: #9ca3af;
+    }
+
+    .metrics {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #4b5563;
+      font-size: 0.8rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
+    }
+
+    .metric-label {
+      color: #9ca3af;
+    }
+
+    .metric-value {
+      text-align: right;
+      font-weight: 500;
+      color: #e5e7eb;
+    }
+
+    .warning {
+      margin-top: 10px;
+      font-size: 0.75rem;
+      color: #f97316;
+    }
+
+    @media (max-width: 480px) {
+      .app-container {
+        border-radius: 0;
+        height: 100vh;
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <h1>Stock Rule Helper</h1>
+    <div class="subtitle">
+      You choose the rules. I'll show what they say: buy, sell, or hold.
+    </div>
+
+    <div class="form-grid">
+      <div class="form-row-full">
+        <label for="ticker">Stock name / ticker</label>
+        <input id="ticker" type="text" placeholder="e.g. AAPL, TSLA, BHP" />
+      </div>
+
+      <div>
+        <label for="buyPrice">Buy price</label>
+        <input id="buyPrice" type="number" step="0.01" min="0" placeholder="e.g. 100.00" />
+      </div>
+
+      <div>
+        <label for="currentPrice">Current price</label>
+        <input id="currentPrice" type="number" step="0.01" min="0" placeholder="e.g. 118.50" />
+      </div>
+
+      <div>
+        <label for="takeProfit">% Take-profit</label>
+        <input id="takeProfit" type="number" step="0.1" min="0" placeholder="e.g. 20" />
+      </div>
+
+      <div>
+        <label for="stopLoss">% Stop-loss</label>
+        <input id="stopLoss" type="number" step="0.1" min="0" placeholder="e.g. 10" />
+      </div>
+    </div>
+
+    <button id="analyzeBtn">Analyse my rule</button>
+
+    <div id="result" class="result-card" style="display:none;"></div>
+
+    <div class="small-note">
+      This tool is for <strong>education only</strong> – not personalised financial advice.
+      It just applies the thresholds you choose.
+    </div>
+  </div>
+
+  <script>
+    const byId = (id) => document.getElementById(id);
+
+    function formatNumber(value, decimals = 2) {
+      if (isNaN(value) || !isFinite(value)) return "-";
+      return Number(value).toFixed(decimals);
+    }
+
+    function getStatusClass(type) {
+      if (type === "SELL") return "sell";
+      if (type === "BUY") return "buy";
+      return "hold";
+    }
+
+    function analyseRule() {
+      const ticker = byId("ticker").value.trim() || "Your stock";
+      const buyPrice = parseFloat(byId("buyPrice").value);
+      const currentPrice = parseFloat(byId("currentPrice").value);
+      const takeProfit = parseFloat(byId("takeProfit").value);
+      const stopLoss = parseFloat(byId("stopLoss").value);
+
+      const resultBox = byId("result");
+
+      // Basic validation
+      if (
+        isNaN(buyPrice) ||
+        isNaN(currentPrice) ||
+        isNaN(takeProfit) ||
+        isNaN(stopLoss) ||
+        buyPrice <= 0 ||
+        currentPrice <= 0 ||
+        takeProfit < 0 ||
+        stopLoss < 0
+      ) {
+        resultBox.style.display = "block";
+        resultBox.innerHTML = `
+          <div class="status-pill hold">Check inputs</div>
+          <div class="result-title">We need cleaner data, captain.</div>
+          <div class="result-body">
+            Please enter positive numbers for buy price, current price, take-profit %, and stop-loss %.
+          </div>
+        `;
+        return;
+      }
+
+      const profitLoss = ((currentPrice - buyPrice) / buyPrice) * 100;
+      const tpLevel = buyPrice * (1 + takeProfit / 100);
+      const slLevel = buyPrice * (1 - stopLoss / 100);
+
+      let statusType = "HOLD";
+      let title = "";
+      let body = "";
+
+      if (currentPrice >= tpLevel && takeProfit > 0) {
+        statusType = "SELL";
+        title = `Your take-profit is hit on ${ticker}.`;
+        body = `
+          According to <strong>your own rule</strong>, the price has reached your take-profit target
+          (≈ ${formatNumber(tpLevel)}). This is where you said you’d be happy to lock in gains.
+          You might consider selling some or all – but that’s ultimately your call.
+        `;
+      } else if (currentPrice <= slLevel && stopLoss > 0) {
+        statusType = "SELL";
+        title = `Your stop-loss is triggered on ${ticker}.`;
+        body = `
+          Based on the stop-loss you set, the price has fallen to your pain limit
+          (≈ ${formatNumber(slLevel)}). Your rule says this is where you cut losses to protect capital.
+        `;
+      } else if (currentPrice < buyPrice && currentPrice > slLevel) {
+        statusType = "BUY";
+        title = `${ticker} is below your buy price but above stop-loss.`;
+        body = `
+          The stock is down about <strong>${formatNumber(profitLoss)}%</strong> from your buy price.
+          Under some strategies, people might add here (“average down”) if they still believe in the stock.
+          Your rule doesn’t force a move yet – it’s still in the middle zone.
+        `;
+      } else {
+        statusType = "HOLD";
+        title = `${ticker} is between your targets.`;
+        body = `
+          The price hasn’t hit your take-profit (${takeProfit}% up) or your stop-loss (${stopLoss}% down).
+          According to the rule you set, this is a <strong>hold and watch</strong> situation.
+        `;
+      }
+
+      resultBox.style.display = "block";
+      resultBox.innerHTML = `
+        <div class="status-pill ${getStatusClass(statusType)}">${statusType}</div>
+        <div class="result-title">${title}</div>
+        <div class="result-body">${body}</div>
+        <div class="metrics">
+          <div class="metric-label">Current P/L</div>
+          <div class="metric-value">${formatNumber(profitLoss)}%</div>
+          <div class="metric-label">Take-profit level</div>
+          <div class="metric-value">${formatNumber(tpLevel)}</div>
+          <div class="metric-label">Stop-loss level</div>
+          <div class="metric-value">${formatNumber(slLevel)}</div>
+          <div class="metric-label">Current price</div>
+          <div class="metric-value">${formatNumber(currentPrice)}</div>
+        </div>
+        <div class="warning">
+          Reminder: This tool doesn’t know the company, the market, or your full situation.
+          It’s just enforcing the simple numeric rules <strong>you</strong> chose. Not financial advice.
+        </div>
+      `;
+    }
+
+    byId("analyzeBtn").addEventListener("click", analyseRule);
+  </script>
+</body>
+</html>
